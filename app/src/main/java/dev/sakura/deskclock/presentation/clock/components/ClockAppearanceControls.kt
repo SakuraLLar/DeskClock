@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,18 +31,66 @@ import androidx.compose.ui.unit.sp
 import dev.sakura.deskclock.presentation.clock.model.ClockAppearance
 import dev.sakura.deskclock.presentation.clock.model.ClockColorOption
 import dev.sakura.deskclock.presentation.clock.model.ClockColorPalette
+import dev.sakura.deskclock.presentation.clock.model.ClockFontStyle
+import kotlin.math.roundToInt
 
 @Composable
 fun ClockAppearanceControls(
     appearance: ClockAppearance,
+    is24Hour: Boolean,
+    onToggleFormat: () -> Unit,
     onTextColorChange: (Long) -> Unit,
     onBackgroundColorChange: (Long) -> Unit,
+    onFontStyleChange: (ClockFontStyle) -> Unit,
+    onFontScaleChange: (Float) -> Unit,
+    onShowSecondsChange: (Boolean) -> Unit,
+    onShowDateChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Time format.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Формат времени",
+                color = Color(0xFFAAAAAA),
+                fontSize = 12.sp,
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = is24Hour,
+                    onClick = { if (!is24Hour) onToggleFormat() },
+                    label = { Text("24 часа") },
+                )
+
+                FilterChip(
+                    selected = !is24Hour,
+                    onClick = { if (is24Hour) onToggleFormat() },
+                    label = { Text("12 часов") },
+                )
+            }
+        }
+        // Seconds display.
+        AppearanceSwitch(
+            title = "Показывать секунды",
+            checked = appearance.showSeconds,
+            onCheckedChange = onShowSecondsChange
+        )
+
+        // Date display.
+        AppearanceSwitch(
+            title = "Показывать дату",
+            checked = appearance.showDate,
+            onCheckedChange = onShowDateChange
+        )
+
         ColorPickerRow(
             title = "Цвет цифр",
             options = ClockColorPalette.textColors,
@@ -51,6 +103,74 @@ fun ClockAppearanceControls(
             options = ClockColorPalette.backgroundColors,
             selectedColor = appearance.backgroundColorArgb,
             onColorSelected = onBackgroundColorChange,
+        )
+
+        // Font selection.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Шрифт",
+                color = Color(0xFFAAAAAA),
+                fontSize = 12.sp,
+            )
+
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ClockFontStyle.values().forEach { style ->
+                    FilterChip(
+                        selected = appearance.fontStyle == style,
+                        onClick = { onFontStyleChange(style) },
+                        label = { Text(style.title) },
+                    )
+                }
+            }
+        }
+
+        // Digit size.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            val scale = appearance.fontScale.coerceIn(0.75f, 1.35f)
+
+            Text(
+                text = "Размер цифр: ${(scale * 100).roundToInt()}%",
+                color = Color(0xFFAAAAAA),
+                fontSize = 12.sp,
+            )
+
+            Slider(
+                value = scale,
+                onValueChange = onFontScaleChange,
+                valueRange = 0.75f..1.35f,
+                steps = 11,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSwitch(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            color = Color.White,
+            fontSize = 14.sp,
+        )
+
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
         )
     }
 }
@@ -81,9 +201,7 @@ private fun ColorPickerRow(
                 ColorSwatch(
                     option = option,
                     isSelected = selectedColor == option.argb,
-                    onClick = {
-                        onColorSelected(option.argb)
-                    }
+                    onClick = { onColorSelected(option.argb) }
                 )
             }
         }
