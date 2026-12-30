@@ -37,18 +37,17 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import dev.sakura.deskclock.domain.model.ClockFontStyle
+import dev.sakura.deskclock.domain.model.ClockSettings
 import dev.sakura.deskclock.presentation.clock.components.ClockAppearanceControls
 import dev.sakura.deskclock.presentation.clock.components.ClockDate
 import dev.sakura.deskclock.presentation.clock.components.ClockTime
-import dev.sakura.deskclock.presentation.clock.model.ClockAppearance
-import dev.sakura.deskclock.presentation.clock.model.ClockFontStyle
 
 @Composable
 fun ClockContent(
     time: String,
     date: String,
-    is24Hour: Boolean,
-    appearance: ClockAppearance,
+    settings: ClockSettings,
     onToggleFormat: () -> Unit,
     onTextColorChange: (Long) -> Unit,
     onBackgroundColorChange: (Long) -> Unit,
@@ -65,11 +64,11 @@ fun ClockContent(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(appearance.backgroundColorArgb))
+            .background(Color(settings.backgroundColorArgb))
     ) {
         val isLandscape = maxWidth > maxHeight
 
-        val fontFamily = when (appearance.fontStyle) {
+        val fontFamily = when (settings.fontStyle) {
             ClockFontStyle.SANS_SERIF -> FontFamily.SansSerif
             ClockFontStyle.SERIF -> FontFamily.Serif
             ClockFontStyle.MONOSPACE -> FontFamily.Monospace
@@ -82,7 +81,7 @@ fun ClockContent(
                 maxWidth.value * 0.13f,
             )
         } else maxWidth.value * 0.22f
-        val requestedFontSize = (baseFontSize * appearance.fontScale).coerceIn(32f, 140f)
+        val requestedFontSize = (baseFontSize * settings.fontScale).coerceIn(32f, 140f)
 
         //Calculate the available width for time.
         val timeWidthBudget = if (isLandscape) {
@@ -126,7 +125,7 @@ fun ClockContent(
             candidateSize.coerceIn(32f, 140f).sp
         }
 
-        val textColor = Color(appearance.textColorArgb)
+        val textColor = Color(settings.textColorArgb)
 
         if (isLandscape) {
             // Horizontal orientation.
@@ -179,7 +178,7 @@ fun ClockContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                if (appearance.showDate) {
+                if (settings.showDate) {
                     Spacer(modifier = Modifier.height(12.dp))
 
                     ClockDate(
@@ -194,7 +193,7 @@ fun ClockContent(
         // The customization button.
         AppearanceButton(
             color = textColor,
-            onClick = {showAppearanceDialog = true},
+            onClick = { showAppearanceDialog = true },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(12.dp)
@@ -202,8 +201,7 @@ fun ClockContent(
 
         if (showAppearanceDialog) {
             AppearanceDialog(
-                appearance = appearance,
-                is24Hour = is24Hour,
+                settings = settings,
                 onDismiss = { showAppearanceDialog = false },
                 onToggleFormat = onToggleFormat,
                 onTextColorChange = onTextColorChange,
@@ -234,8 +232,7 @@ private fun AppearanceButton(
 
 @Composable
 private fun AppearanceDialog(
-    appearance: ClockAppearance,
-    is24Hour: Boolean,
+    settings: ClockSettings,
     onDismiss: () -> Unit,
     onToggleFormat: () -> Unit,
     onTextColorChange: (Long) -> Unit,
@@ -274,8 +271,7 @@ private fun AppearanceDialog(
                 }
 
                 ClockAppearanceControls(
-                    appearance = appearance,
-                    is24Hour = is24Hour,
+                    settings = settings,
                     onToggleFormat = onToggleFormat,
                     onTextColorChange = onTextColorChange,
                     onBackgroundColorChange = onBackgroundColorChange,

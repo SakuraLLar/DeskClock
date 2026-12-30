@@ -28,16 +28,15 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.sakura.deskclock.presentation.clock.model.ClockAppearance
+import dev.sakura.deskclock.domain.model.ClockFontStyle
+import dev.sakura.deskclock.domain.model.ClockSettings
 import dev.sakura.deskclock.presentation.clock.model.ClockColorOption
 import dev.sakura.deskclock.presentation.clock.model.ClockColorPalette
-import dev.sakura.deskclock.presentation.clock.model.ClockFontStyle
 import kotlin.math.roundToInt
 
 @Composable
 fun ClockAppearanceControls(
-    appearance: ClockAppearance,
-    is24Hour: Boolean,
+    settings: ClockSettings,
     onToggleFormat: () -> Unit,
     onTextColorChange: (Long) -> Unit,
     onBackgroundColorChange: (Long) -> Unit,
@@ -65,14 +64,14 @@ fun ClockAppearanceControls(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterChip(
-                    selected = is24Hour,
-                    onClick = { if (!is24Hour) onToggleFormat() },
+                    selected = settings.is24Hour,
+                    onClick = { if (!settings.is24Hour) onToggleFormat() },
                     label = { Text("24 часа") },
                 )
 
                 FilterChip(
-                    selected = !is24Hour,
-                    onClick = { if (is24Hour) onToggleFormat() },
+                    selected = !settings.is24Hour,
+                    onClick = { if (settings.is24Hour) onToggleFormat() },
                     label = { Text("12 часов") },
                 )
             }
@@ -80,28 +79,28 @@ fun ClockAppearanceControls(
         // Seconds display.
         AppearanceSwitch(
             title = "Показывать секунды",
-            checked = appearance.showSeconds,
+            checked = settings.showSeconds,
             onCheckedChange = onShowSecondsChange
         )
 
         // Date display.
         AppearanceSwitch(
             title = "Показывать дату",
-            checked = appearance.showDate,
+            checked = settings.showDate,
             onCheckedChange = onShowDateChange
         )
 
         ColorPickerRow(
             title = "Цвет цифр",
             options = ClockColorPalette.textColors,
-            selectedColor = appearance.textColorArgb,
+            selectedColor = settings.textColorArgb,
             onColorSelected = onTextColorChange,
         )
 
         ColorPickerRow(
             title = "Цвет фона",
             options = ClockColorPalette.backgroundColors,
-            selectedColor = appearance.backgroundColorArgb,
+            selectedColor = settings.backgroundColorArgb,
             onColorSelected = onBackgroundColorChange,
         )
 
@@ -121,7 +120,7 @@ fun ClockAppearanceControls(
             ) {
                 ClockFontStyle.values().forEach { style ->
                     FilterChip(
-                        selected = appearance.fontStyle == style,
+                        selected = settings.fontStyle == style,
                         onClick = { onFontStyleChange(style) },
                         label = { Text(style.title) },
                     )
@@ -133,7 +132,7 @@ fun ClockAppearanceControls(
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            val scale = appearance.fontScale.coerceIn(0.75f, 1.35f)
+            val scale = settings.fontScale.coerceIn(0.75f, 1.35f)
 
             Text(
                 text = "Размер цифр: ${(scale * 100).roundToInt()}%",

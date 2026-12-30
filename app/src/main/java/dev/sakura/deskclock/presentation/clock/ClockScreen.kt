@@ -3,15 +3,15 @@ package dev.sakura.deskclock.presentation.clock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import dev.sakura.deskclock.presentation.clock.model.ClockAppearance
-import dev.sakura.deskclock.presentation.clock.model.ClockFontStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.sakura.deskclock.data.settings.DataStoreClockSettingsRepository
+import dev.sakura.deskclock.data.settings.clockSettingsDateStore
+import dev.sakura.deskclock.domain.model.ClockSettings
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -20,37 +20,42 @@ import android.text.format.DateFormat as AndroidDateFormat
 
 @Composable
 fun ClockScreen() {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
 
-    // Time format according to system settings.
-    var is24Hour by rememberSaveable {
-        mutableStateOf(
-            AndroidDateFormat.is24HourFormat(context)
+    // System time format on the first launch.
+    val defaultSettings = remember(context) {
+        ClockSettings(
+            is24Hour = AndroidDateFormat.is24HourFormat(context)
         )
     }
 
-    // Current time.
+    // Create Repository.
+    val repository = remember(context) {
+        DataStoreClockSettingsRepository(
+            dataStore = context.clockSettingsDateStore,
+            defaultSettings = defaultSettings,
+        )
+    }
+
+    // Create ViewModel.
+    val factory = remember(repository) {
+        ClockViewModelFactory(repository)
+    }
+    val viewModel: ClockViewModel = viewModel(factory = factory)
+
+    // Get the settings from ViewModel.
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+    // Keep the current system time as the local screen state.
     var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    // Text and background color.
-    var textColorArgb by rememberSaveable { mutableLongStateOf(0xFFFFFFFFL) }
-    var backgroundColorArgb by rememberSaveable { mutableLongStateOf(0xFF080808L) }
-
-    // The state of the font and scale
-    var fontStyle by rememberSaveable { mutableStateOf(ClockFontStyle.SANS_SERIF) }
-    var fontScale by rememberSaveable { mutableFloatStateOf(1f) }
-
-    // State for displaying seconds and date.
-    var showSeconds by rememberSaveable { mutableStateOf(true) }
-    var showDate by rememberSaveable { mutableStateOf(true) }
-
     // Time update (every second).
-    LaunchedEffect(showSeconds) {
+    LaunchedEffect(settings.showSeconds) {
         while (true) {
             val now = System.currentTimeMillis()
             currentTime = now
 
-            val interval = if (showSeconds) {
+            val interval = if (settings.showSeconds) {
                 1_00L
             } else 60_000L
 
@@ -59,12 +64,16 @@ fun ClockScreen() {
     }
 
     // Time formatting.
-    val time = remember(currentTime, is24Hour, showSeconds) {
+    val time = remember(
+        currentTime,
+        settings.is24Hour,
+        settings.showSeconds,
+    ) {
         val pattern = buildString {
-            append(if (is24Hour) "HH:mm" else "h:mm")
+            append(if (settings.is24Hour) "HH:mm" else "h:mm")
 
-            if (showSeconds) append(":ss")
-            if (!is24Hour) append(" a")
+            if (settings.showSeconds) append(":ss")
+            if (!settings.is24Hour) append(" a")
         }
 
         SimpleDateFormat(
@@ -74,8 +83,11 @@ fun ClockScreen() {
     }
 
     // Date formatting.
-    val date = remember(currentTime, showDate) {
-        if (showDate) {
+    val date = remember(
+        currentTime,
+        settings.showDate,
+    ) {
+        if (settings.showDate) {
             SimpleDateFormat(
                 "EEEE, d MMMM",
                 Locale.getDefault()
@@ -83,26 +95,17 @@ fun ClockScreen() {
         } else ""
     }
 
-    val appearance = ClockAppearance(
-        textColorArgb = textColorArgb,
-        backgroundColorArgb = backgroundColorArgb,
-        fontStyle = fontStyle,
-        fontScale = fontScale,
-        showSeconds = showSeconds,
-        showDate = showDate,
-    )
-
     ClockContent(
         time = time,
         date = date,
-        is24Hour = is24Hour,
-        appearance = appearance,
-        onToggleFormat = { is24Hour = !is24Hour },
-        onTextColorChange = { textColorArgb = it },
-        onBackgroundColorChange = { backgroundColorArgb = it },
-        onFontStyleChange = { fontStyle = it },
-        onFontScaleChange = { fontScale = it },
-        onShowSecondsChange = { showSeconds = it},
-        onShowDateChange = { showDate = it},
+        settings = settings,
+
+        onToggleFormat = viewModel::toggleFormat,
+        onTextColorChange = viewModel::setTextColor,
+        onBackgroundColorChange = viewModel::setBackgroundColor,
+        onFontStyleChange = viewModel::setFontStyle,
+        onFontScaleChange = viewModel::setFontScale,
+        onShowSecondsChange = viewModel::setShowSeconds,
+        onShowDateChange = viewModel::setShowDate,
     )
 }

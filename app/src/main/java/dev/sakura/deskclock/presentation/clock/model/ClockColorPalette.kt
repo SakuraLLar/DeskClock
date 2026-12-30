@@ -1,24 +1,5 @@
 package dev.sakura.deskclock.presentation.clock.model
 
-enum class ClockFontStyle(
-    val title: String,
-) {
-    // Types of fonts for text.
-    SANS_SERIF("Sans"),
-    SERIF("Serif"),
-    MONOSPACE("Mono"),
-    CURSIVE("Cursive"),
-}
-
-data class ClockAppearance(
-    val textColorArgb: Long = 0xFFFFFFFFL,
-    val backgroundColorArgb: Long = 0xFF080808L,
-    val fontStyle: ClockFontStyle = ClockFontStyle.SANS_SERIF,
-    val fontScale: Float = 1f,
-    val showSeconds: Boolean = true,
-    val showDate: Boolean = true,
-)
-
 data class ClockColorOption(
     val name: String,
     val argb: Long,
